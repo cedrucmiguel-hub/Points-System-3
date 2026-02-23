@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { User, Mail, Phone, Calendar, Award, Star, Edit2, Save, X } from "lucide-react";
-import { currentUser } from "../data/mock-data";
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
+import { Calendar, Award, Star, Edit2, Save, X, Upload } from "lucide-react";
+import { useOutletContext } from "react-router";
+import type { MemberData } from "../data/mock-data";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -10,14 +11,30 @@ import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
 
 export default function Profile() {
+  const { user, setUser } = useOutletContext<{
+    user: MemberData;
+    setUser: Dispatch<SetStateAction<MemberData>>;
+  }>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: currentUser.fullName,
-    email: currentUser.email,
-    phone: currentUser.phone,
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    profileImage: user.profileImage,
   });
 
+  useEffect(() => {
+    setFormData({
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      profileImage: user.profileImage,
+    });
+  }, [user]);
+
   const handleSave = () => {
+    setUser((prev) => ({ ...prev, ...formData }));
     toast.success("Profile updated!", {
       description: "Your changes have been saved successfully.",
     });
@@ -26,14 +43,38 @@ export default function Profile() {
 
   const handleCancel = () => {
     setFormData({
-      fullName: currentUser.fullName,
-      email: currentUser.email,
-      phone: currentUser.phone,
+      fullName: user.fullName,
+      email: user.email,
+      phone: user.phone,
+      profileImage: user.profileImage,
     });
     setIsEditing(false);
   };
 
+  const handlePhotoUpload = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imageData = typeof reader.result === "string" ? reader.result : "";
+      if (!imageData) return;
+      setFormData((prev) => ({ ...prev, profileImage: imageData }));
+      setUser((prev) => ({ ...prev, profileImage: imageData }));
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
   const tierBenefits = {
+    Bronze: [
+      "Earn 1 point per $1 spent",
+      "Basic member promotions",
+      "Monthly welcome offers",
+    ],
     Silver: [
       "Earn 2 points per $1 spent",
       "Birthday month bonus: 100 points",
@@ -55,18 +96,27 @@ export default function Profile() {
       "Annual free coffee beans package",
       "Partner rewards access",
     ],
+    Diamond: [
+      "Earn 7 points per $1 spent",
+      "Highest-priority VIP support",
+      "Exclusive Diamond-only events",
+      "Premium annual rewards package",
+      "Complimentary delivery for all redemptions",
+    ],
   };
 
   const nextTierInfo = {
-    Silver: { name: "Gold", pointsNeeded: 5000 },
-    Gold: { name: "Platinum", pointsNeeded: 10000 },
-    Platinum: { name: "Platinum", pointsNeeded: 0 },
+    Bronze: { name: "Silver", pointsNeeded: 5000 },
+    Silver: { name: "Gold", pointsNeeded: 15000 },
+    Gold: { name: "Platinum", pointsNeeded: 30000 },
+    Platinum: { name: "Diamond", pointsNeeded: 50000 },
+    Diamond: { name: "Diamond", pointsNeeded: 0 },
   };
 
-  const nextTier = nextTierInfo[currentUser.tier];
-  const tierProgress = currentUser.tier === "Platinum" 
+  const nextTier = nextTierInfo[user.tier];
+  const tierProgress = user.tier === "Diamond" 
     ? 100 
-    : (currentUser.lifetimePoints / nextTier.pointsNeeded) * 100;
+    : (user.lifetimePoints / nextTier.pointsNeeded) * 100;
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -118,23 +168,40 @@ export default function Profile() {
             </div>
 
             <div className="flex items-center gap-6 mb-6">
-              <div className="w-12 h-12 bg-gradient-to-br from-sky-100 to-sky-50 dark:from-sky-900/30 dark:to-sky-800/20 rounded-full flex items-center justify-center">
-                <User className="w-6 h-6 text-sky-600 dark:text-sky-400" />
-              </div>
+              <img
+                src={formData.profileImage}
+                alt={formData.fullName}
+                className="w-14 h-14 rounded-full object-cover border border-[#00A3AD]/30 bg-white"
+              />
               <div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{currentUser.fullName}</h2>
+                <h2 className="text-2xl font-bold text-gray-900">{formData.fullName}</h2>
                 <div className="flex items-center gap-2 mt-2">
-                  <Badge className="bg-gradient-to-r from-sky-600 to-sky-500 text-white">
-                    {currentUser.tier} Member
+                  <Badge className="bg-[#1A2B47] text-white">
+                    {user.tier} Member
                   </Badge>
                   <Badge variant="outline" className={
-                    currentUser.status === 'Active' 
-                      ? 'border-green-200 dark:border-green-800/30 text-green-700 dark:text-green-400'
-                      : 'border-gray-200 dark:border-gray-700'
+                    user.status === 'Active' 
+                      ? 'border-[#00A3AD]/40 text-[#007d84]'
+                      : 'border-gray-200 text-gray-500'
                   }>
-                    {currentUser.status}
+                    {user.status}
                   </Badge>
                 </div>
+                {isEditing ? (
+                  <div className="mt-3 flex items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageChange}
+                    />
+                    <Button type="button" variant="outline" size="sm" onClick={handlePhotoUpload}>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Photo
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -183,7 +250,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Member ID</p>
-                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{currentUser.memberId}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{user.memberId}</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
@@ -192,7 +259,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Member Since</p>
-                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{currentUser.memberSince}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{user.memberSince}</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
@@ -201,7 +268,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Current Points</p>
-                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{currentUser.points.toLocaleString()}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{user.points.toLocaleString()}</p>
                 </div>
               </div>
               <div className="flex items-start gap-4">
@@ -210,7 +277,7 @@ export default function Profile() {
                 </div>
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Lifetime Points</p>
-                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{currentUser.lifetimePoints.toLocaleString()}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white mt-1">{user.lifetimePoints.toLocaleString()}</p>
                 </div>
               </div>
             </div>
@@ -219,10 +286,10 @@ export default function Profile() {
           {/* Tier Benefits */}
           <Card className="p-6">
             <h3 className="font-semibold text-gray-900 dark:text-white text-lg mb-4">
-              {currentUser.tier} Tier Benefits
+              {user.tier} Tier Benefits
             </h3>
             <ul className="space-y-3">
-              {tierBenefits[currentUser.tier].map((benefit, index) => (
+              {tierBenefits[user.tier].map((benefit, index) => (
                 <li key={index} className="flex items-start gap-3">
                   <div className="w-5 h-5 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
                     <svg className="w-3 h-3 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
@@ -239,7 +306,7 @@ export default function Profile() {
         {/* Right Column - Stats & Progress */}
         <div className="space-y-6">
           {/* Tier Progress */}
-          {currentUser.tier !== "Platinum" && (
+          {user.tier !== "Diamond" && (
             <Card className="p-6">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Tier Progress</h3>
               <div className="space-y-4">
@@ -250,10 +317,10 @@ export default function Profile() {
                 <Progress value={tierProgress > 100 ? 100 : tierProgress} className="h-3" />
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-600 dark:text-gray-400">
-                    {currentUser.lifetimePoints.toLocaleString()} / {nextTier.pointsNeeded.toLocaleString()}
+                    {user.lifetimePoints.toLocaleString()} / {nextTier.pointsNeeded.toLocaleString()}
                   </span>
                   <span className="text-sky-600 dark:text-sky-400 font-medium">
-                    {(nextTier.pointsNeeded - currentUser.lifetimePoints).toLocaleString()} to go
+                    {(nextTier.pointsNeeded - user.lifetimePoints).toLocaleString()} to go
                   </span>
                 </div>
               </div>
@@ -267,28 +334,28 @@ export default function Profile() {
               <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
                 <span className="text-gray-600 dark:text-gray-400 text-sm">This Month</span>
                 <div className="text-right">
-                  <p className="font-semibold text-green-600 dark:text-green-400">+{currentUser.earnedThisMonth}</p>
+                  <p className="font-semibold text-green-600 dark:text-green-400">+{user.earnedThisMonth}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">earned</p>
                 </div>
               </div>
               <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
                 <span className="text-gray-600 dark:text-gray-400 text-sm">Redeemed</span>
                 <div className="text-right">
-                  <p className="font-semibold text-orange-600 dark:text-orange-400">-{currentUser.redeemedThisMonth}</p>
+                  <p className="font-semibold text-orange-600 dark:text-orange-400">-{user.redeemedThisMonth}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">this month</p>
                 </div>
               </div>
               <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
                 <span className="text-gray-600 dark:text-gray-400 text-sm">Transactions</span>
                 <div className="text-right">
-                  <p className="font-semibold text-gray-900 dark:text-white">{currentUser.transactions.length}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white">{user.transactions.length}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">total</p>
                 </div>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-gray-600 dark:text-gray-400 text-sm">Surveys Completed</span>
                 <div className="text-right">
-                  <p className="font-semibold text-gray-900 dark:text-white">{currentUser.surveysCompleted}</p>
+                  <p className="font-semibold text-gray-900 dark:text-white">{user.surveysCompleted}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">surveys</p>
                 </div>
               </div>
@@ -302,21 +369,21 @@ export default function Profile() {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600 dark:text-gray-400">Profile Complete</span>
                 <Badge className={
-                  currentUser.profileComplete
+                  user.profileComplete
                     ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400'
                 }>
-                  {currentUser.profileComplete ? 'Yes' : 'No'}
+                  {user.profileComplete ? 'Yes' : 'No'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600 dark:text-gray-400">App Downloaded</span>
                 <Badge className={
-                  currentUser.hasDownloadedApp
+                  user.hasDownloadedApp
                     ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400'
                 }>
-                  {currentUser.hasDownloadedApp ? 'Yes' : 'No'}
+                  {user.hasDownloadedApp ? 'Yes' : 'No'}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
@@ -332,3 +399,5 @@ export default function Profile() {
     </div>
   );
 }
+
+

@@ -27,7 +27,8 @@ export interface MemberData {
   fullName: string;
   email: string;
   phone: string;
-  tier: 'Silver' | 'Gold' | 'Platinum';
+  profileImage: string;
+  tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum' | 'Diamond';
   memberSince: string;
   status: 'Active' | 'Inactive';
   points: number;
@@ -48,6 +49,7 @@ export const currentUser: MemberData = {
   fullName: 'Sarah Anderson',
   email: 'sarah.anderson@email.com',
   phone: '+1 (555) 123-4567',
+  profileImage: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80',
   tier: 'Platinum',
   memberSince: 'January 15, 2020',
   status: 'Active',

@@ -1,3 +1,43 @@
 @import './fonts.css';
 @import './tailwind.css';
 @import './theme.css';
+
+html,
+body,
+#root {
+  background: #ffffff !important;
+}
+
+.bg-sky-600,
+.from-sky-600,
+.to-sky-500,
+.border-sky-600 {
+  border-color: #1A2B47 !important;
+}
+
+.bg-sky-600,
+.from-sky-600,
+.to-sky-500 {
+  background-color: #1A2B47 !important;
+  background-image: none !important;
+}
+
+.text-sky-600,
+.dark\:text-sky-400 {
+  color: #1A2B47 !important;
+}
+
+[data-slot="select-trigger"] {
+  background: #ffffff !important;
+  border-color: #00A3AD !important;
+}
+
+[data-slot="select-trigger"]:focus-visible {
+  outline: 2px solid #00A3AD !important;
+  outline-offset: 2px;
+}
+
+[data-slot="select-item"][data-highlighted] {
+  background: #00A3AD !important;
+  color: #ffffff !important;
+}

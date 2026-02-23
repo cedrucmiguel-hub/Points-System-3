@@ -1,21 +1,30 @@
-import { Outlet, NavLink } from "react-router";
-import { useState } from "react";
+﻿import { Outlet, NavLink } from "react-router";
+import { useEffect, useState } from "react";
 import { cn } from "./components/ui/utils";
-import {
-  Home,
-  Gift,
-  Activity,
-  Award,
-  User,
-  Menu,
-  X,
-} from "lucide-react";
-import { currentUser } from "./data/mock-data";
+import { Home, Gift, Activity, Award, User, Menu, X, Bell, Clock3 } from "lucide-react";
+import { currentUser, type MemberData } from "./data/mock-data";
 import { ThemeInitializer } from "./components/theme-initializer";
 import { Toaster } from "./components/ui/sonner";
 
+const USER_STORAGE_KEY = "points-dashboard-user-v1";
+
+function loadUser(): MemberData {
+  try {
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
+    return raw ? { ...currentUser, ...JSON.parse(raw) } : currentUser;
+  } catch {
+    return currentUser;
+  }
+}
+
 export default function Root() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [user, setUser] = useState<MemberData>(loadUser);
+
+  useEffect(() => {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  }, [user]);
 
   const navigation = [
     { name: "Dashboard", href: "/", icon: Home },
@@ -26,75 +35,82 @@ export default function Root() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-white">
       <ThemeInitializer />
-      
-      {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
+
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white border-b border-gray-200">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-sky-600 to-sky-500 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#1A2B47]">
               <span className="text-white font-bold text-sm">Z</span>
             </div>
             <div>
-              <h1 className="font-bold text-gray-900 dark:text-white">ZUS Coffee</h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{currentUser.tier} Member</p>
+              <h1 className="font-bold text-gray-900">CHUPAPI</h1>
+              <p className="text-xs text-gray-500">{user.tier} Member</p>
             </div>
           </div>
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
-          >
-            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setNotifOpen((s) => !s)}
+              className="relative p-2 rounded-lg hover:bg-gray-100"
+              aria-label="Notifications"
+            >
+              <Bell className="w-5 h-5 text-[#1A2B47]" />
+              {user.expiringPoints > 0 ? (
+                <span className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00A3AD] px-1 text-[10px] font-bold text-white">
+                  1
+                </span>
+              ) : null}
+            </button>
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 rounded-lg hover:bg-gray-100"
+            >
+              {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-30 w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 left-0 z-30 w-64 bg-[#1A2B47] border-r border-white/15 transform transition-transform duration-300 ease-in-out",
           "lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
         <div className="flex flex-col h-full">
-          {/* Logo */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-6 border-b border-white/15">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-sky-600 to-sky-500 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[#00A3AD] rounded-xl flex items-center justify-center">
                 <span className="text-white font-bold text-lg">Z</span>
               </div>
               <div>
-                <h1 className="font-bold text-gray-900 dark:text-white">CHUPAPI</h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Rewards Program</p>
+                <h1 className="font-bold text-white">CHUPAPI</h1>
+                <p className="text-xs text-slate-300">Rewards Program</p>
               </div>
             </div>
           </div>
 
-          {/* User Info */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-800">
+          <div className="p-6 border-b border-white/15">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-sky-100 to-sky-50 dark:from-sky-900/30 dark:to-sky-800/20 rounded-full flex items-center justify-center">
-                <User className="w-6 h-6 text-sky-600 dark:text-sky-400" />
-              </div>
+              <img
+                src={user.profileImage}
+                alt={user.fullName}
+                className="w-12 h-12 rounded-full object-cover border border-white/20 bg-white/10"
+              />
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900 dark:text-white truncate">
-                  {currentUser.fullName}
-                </p>
+                <p className="font-semibold text-white truncate">{user.fullName}</p>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400">
-                    {currentUser.tier}
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#00A3AD] text-white">
+                    {user.tier}
                   </span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
-                    {currentUser.points.toLocaleString()} pts
-                  </span>
+                  <span className="text-xs text-slate-300">{user.points.toLocaleString()} pts</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Navigation */}
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
             {navigation.map((item) => (
               <NavLink
@@ -105,15 +121,13 @@ export default function Root() {
                 className={({ isActive }) =>
                   cn(
                     "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all",
-                    isActive
-                      ? "bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400"
-                      : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    isActive ? "bg-[#00A3AD] text-white" : "text-slate-100 hover:bg-white/10"
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <item.icon className={cn("w-5 h-5", isActive && "text-sky-600 dark:text-sky-400")} />
+                    <item.icon className={cn("w-5 h-5", isActive && "text-white")} />
                     {item.name}
                   </>
                 )}
@@ -121,16 +135,12 @@ export default function Root() {
             ))}
           </nav>
 
-          {/* Footer */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-800">
-            <p className="text-xs text-center text-gray-500 dark:text-gray-400">
-              © 2026 CHUPAPI
-            </p>
+          <div className="p-4 border-t border-white/15">
+            <p className="text-xs text-center text-slate-300">© 2026 CHUPAPI</p>
           </div>
         </div>
       </div>
 
-      {/* Overlay for mobile */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-20 bg-black/50 lg:hidden"
@@ -138,10 +148,52 @@ export default function Root() {
         />
       )}
 
-      {/* Main Content */}
-      <div className="lg:pl-64 pt-16 lg:pt-0">
+      <div className="lg:pl-64 pt-16 lg:pt-0 bg-white">
         <main className="p-4 lg:p-8">
-          <Outlet />
+          <div className="mb-4 hidden lg:flex justify-end relative">
+            <button
+              onClick={() => setNotifOpen((s) => !s)}
+              className="relative inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white p-2 hover:bg-gray-50"
+              aria-label="Notifications"
+            >
+              <Bell className="h-5 w-5 text-[#1A2B47]" />
+              {user.expiringPoints > 0 ? (
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00A3AD] px-1 text-[10px] font-bold text-white">
+                  1
+                </span>
+              ) : null}
+            </button>
+          </div>
+
+          {notifOpen ? (
+            <div className="mb-4 lg:absolute lg:right-8 lg:top-20 z-50 w-full max-w-sm rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
+              <p className="mb-2 text-sm font-semibold text-[#1A2B47]">Notifications</p>
+              {user.expiringPoints > 0 ? (
+                <div className="rounded-lg border border-[#00A3AD]/35 bg-[#e6f8fa] p-3">
+                  <div className="flex items-start gap-2">
+                    <Clock3 className="h-4 w-4 mt-0.5 text-[#1A2B47]" />
+                    <div>
+                      <p className="text-sm font-semibold text-[#1A2B47]">{user.expiringPoints} points expiring soon</p>
+                      <p className="text-xs text-[#1A2B47]/80">
+                        Expires in {user.daysUntilExpiry} days.
+                      </p>
+                    </div>
+                  </div>
+                  <NavLink
+                    to="/rewards"
+                    onClick={() => setNotifOpen(false)}
+                    className="mt-2 inline-flex rounded-md bg-[#1A2B47] px-3 py-1.5 text-xs font-medium text-white hover:brightness-110"
+                  >
+                    Redeem now
+                  </NavLink>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No new notifications.</p>
+              )}
+            </div>
+          ) : null}
+
+          <Outlet context={{ user, setUser }} />
         </main>
       </div>
 

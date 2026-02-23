@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { Switch } from "../components/ui/switch";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { toast } from "sonner";
+import { cn } from "../components/ui/utils";
 
 const rewardImages = [
   "https://images.unsplash.com/photo-1657048167114-0942f3a2dc93?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb2ZmZWUlMjBiZXZlcmFnZSUyMGN1cHxlbnwxfHx8fDE3NzE2NDAyOTV8MA&ixlib=rb-4.1.0&q=80&w=1080",
@@ -260,12 +261,12 @@ export default function Rewards() {
         <p className="text-gray-500 dark:text-gray-400 mt-1">Redeem your points for exclusive rewards</p>
       </div>
 
-      <Card className="p-6 bg-gradient-to-br from-sky-600 to-sky-500 text-white border-0">
+      <Card className="p-6 bg-gradient-to-br from-sky-600 to-sky-500 border-0 text-white">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-emerald-100 text-sm font-medium">Available Points</p>
-            <h2 className="text-4xl font-bold mt-2">{availablePoints.toLocaleString()}</h2>
-            <p className="text-emerald-100 text-sm mt-1">
+            <p className="text-white/90 text-sm font-medium">Available Points</p>
+            <h2 className="text-4xl font-bold mt-2 text-white">{availablePoints.toLocaleString()}</h2>
+            <p className="text-white/85 text-sm mt-1">
               {currentUser.pendingPoints > 0 && `+${currentUser.pendingPoints} pending`}
             </p>
           </div>
@@ -275,11 +276,11 @@ export default function Rewards() {
         </div>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-6 bg-white">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="flex-1">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Use Points as Partial Payment</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+            <h3 className="font-semibold text-gray-900 mb-2">Use Points as Partial Payment</h3>
+            <p className="text-sm text-gray-600 mb-4">
               Apply your points to reduce the cost of any purchase (1 point = $0.01)
             </p>
 
@@ -293,7 +294,7 @@ export default function Rewards() {
                   max={availablePoints}
                 />
                 <Button
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  className="bg-[#00A3AD] hover:brightness-110 text-white"
                   onClick={handlePartialPayment}
                   disabled={!pointsToUse || parseInt(pointsToUse, 10) <= 0}
                 >
@@ -305,7 +306,7 @@ export default function Rewards() {
 
           <Button
             variant={usePoints ? "outline" : "default"}
-            className={!usePoints ? "bg-sky-600 hover:bg-sky-700 text-white" : ""}
+            className={cn("w-full sm:w-auto", !usePoints ? "bg-sky-600 hover:brightness-110 text-white" : "")}
             onClick={() => setUsePoints((prev) => !prev)}
           >
             {usePoints ? "Cancel" : "Use Points"}
@@ -313,11 +314,11 @@ export default function Rewards() {
         </div>
       </Card>
 
-      <Card className="p-6 border-emerald-200 dark:border-emerald-800/30 bg-emerald-50/60 dark:bg-emerald-900/10">
+      <Card className="p-6 border-[#00A3AD]/25 bg-[#e6f8fa]">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="flex-1">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Apply Points Automatically at Checkout</h3>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+            <h3 className="font-semibold text-gray-900 mb-1">Apply Points Automatically at Checkout</h3>
+            <p className="text-sm text-gray-600 mb-3">
               Enable auto-apply to use the maximum available points for your current checkout amount.
             </p>
 
@@ -331,7 +332,7 @@ export default function Rewards() {
                   value={checkoutAmount}
                   onChange={(e) => setCheckoutAmount(e.target.value)}
                 />
-                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={handleAutoApplyCheckout}>
+                <Button className="bg-[#1A2B47] hover:brightness-110 text-white" onClick={handleAutoApplyCheckout}>
                   Auto Apply
                 </Button>
               </div>

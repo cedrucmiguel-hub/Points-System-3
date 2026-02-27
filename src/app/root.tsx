@@ -1,12 +1,15 @@
-﻿import { Outlet, NavLink } from "react-router";
-import { useEffect, useState } from "react";
+﻿import { Outlet, NavLink, useLocation, useNavigate } from "react-router";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "./components/ui/utils";
-import { Home, Gift, Activity, Award, User, Menu, X, Bell, Clock3 } from "lucide-react";
+import { Home, Gift, Activity, Award, User, Menu, X, Bell, Clock3, LogOut } from "lucide-react";
 import { currentUser, type MemberData } from "./data/mock-data";
 import { ThemeInitializer } from "./components/theme-initializer";
 import { Toaster } from "./components/ui/sonner";
+import type { AppOutletContext } from "./types/app-context";
+import { requestJson } from "./lib/api";
 
 const USER_STORAGE_KEY = "points-dashboard-user-v1";
+const AUTH_KEY = "points-auth-v1";
 
 function loadUser(): MemberData {
   try {
@@ -21,18 +24,50 @@ export default function Root() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [user, setUser] = useState<MemberData>(loadUser);
+  const [completedTaskIds, setCompletedTaskIds] = useState<string[]>([]);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
   }, [user]);
 
+  const basePath = useMemo(() => {
+    if (location.pathname.startsWith("/member")) return "/member";
+    return "/admin";
+  }, [location.pathname]);
+
+  const refreshUser = async () => {
+    const rawAuth = localStorage.getItem(AUTH_KEY);
+    if (!rawAuth) return;
+    const session = JSON.parse(rawAuth);
+    const memberId = session?.user?.memberId;
+    if (!memberId) return;
+
+    const [memberPayload, taskPayload] = await Promise.all([
+      requestJson<{ member: MemberData }>(`/api/member/${memberId}`),
+      requestJson<{ completedTaskIds: string[] }>(`/api/tasks/${memberId}`),
+    ]);
+    setUser(memberPayload.member);
+    setCompletedTaskIds(taskPayload.completedTaskIds || []);
+  };
+
+  useEffect(() => {
+    refreshUser().catch(() => {});
+  }, []);
+
   const navigation = [
-    { name: "Dashboard", href: "/", icon: Home },
-    { name: "Earn Points", href: "/earn", icon: Gift },
-    { name: "Activity", href: "/activity", icon: Activity },
-    { name: "Rewards", href: "/rewards", icon: Award },
-    { name: "Profile", href: "/profile", icon: User },
+    { name: "Dashboard", href: `${basePath}`, icon: Home },
+    { name: "Earn Points", href: `${basePath}/earn`, icon: Gift },
+    { name: "Activity", href: `${basePath}/activity`, icon: Activity },
+    { name: "Rewards", href: `${basePath}/rewards`, icon: Award },
+    { name: "Profile", href: `${basePath}/profile`, icon: User },
   ];
+
+  const handleLogout = () => {
+    localStorage.removeItem(AUTH_KEY);
+    navigate("/login", { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-white">
@@ -87,7 +122,7 @@ export default function Root() {
               </div>
               <div>
                 <h1 className="font-bold text-white">CHUPAPI</h1>
-                <p className="text-xs text-slate-300">Rewards Program</p>
+                <p className="text-xs text-slate-300">{basePath === "/admin" ? "Admin" : "Member"} Panel</p>
               </div>
             </div>
           </div>
@@ -116,7 +151,7 @@ export default function Root() {
               <NavLink
                 key={item.name}
                 to={item.href}
-                end={item.href === "/"}
+                end={item.href === basePath}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   cn(
@@ -135,7 +170,14 @@ export default function Root() {
             ))}
           </nav>
 
-          <div className="p-4 border-t border-white/15">
+          <div className="p-4 border-t border-white/15 space-y-2">
+            <button
+              onClick={handleLogout}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 px-3 py-2 text-sm font-medium text-white hover:bg-white/10"
+            >
+              <LogOut className="w-4 h-4" />
+              Logout
+            </button>
             <p className="text-xs text-center text-slate-300">© 2026 CHUPAPI</p>
           </div>
         </div>
@@ -180,7 +222,7 @@ export default function Root() {
                     </div>
                   </div>
                   <NavLink
-                    to="/rewards"
+                    to={`${basePath}/rewards`}
                     onClick={() => setNotifOpen(false)}
                     className="mt-2 inline-flex rounded-md bg-[#1A2B47] px-3 py-1.5 text-xs font-medium text-white hover:brightness-110"
                   >
@@ -193,7 +235,17 @@ export default function Root() {
             </div>
           ) : null}
 
-          <Outlet context={{ user, setUser }} />
+          <Outlet
+            context={
+              {
+                user,
+                setUser,
+                refreshUser,
+                completedTaskIds,
+                setCompletedTaskIds,
+              } satisfies AppOutletContext
+            }
+          />
         </main>
       </div>
 

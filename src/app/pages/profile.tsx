@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Calendar, Award, Star, Edit2, Save, X, Upload } from "lucide-react";
 import { useOutletContext } from "react-router";
-import type { MemberData } from "../data/mock-data";
+import type { AppOutletContext } from "../types/app-context";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -9,12 +9,10 @@ import { Label } from "../components/ui/label";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
+import { requestJson } from "../lib/api";
 
 export default function Profile() {
-  const { user, setUser } = useOutletContext<{
-    user: MemberData;
-    setUser: Dispatch<SetStateAction<MemberData>>;
-  }>();
+  const { user, setUser, refreshUser } = useOutletContext<AppOutletContext>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -34,11 +32,22 @@ export default function Profile() {
   }, [user]);
 
   const handleSave = () => {
-    setUser((prev) => ({ ...prev, ...formData }));
-    toast.success("Profile updated!", {
-      description: "Your changes have been saved successfully.",
-    });
-    setIsEditing(false);
+    requestJson<{ member: typeof user }>(`/api/member/${user.memberId}/profile`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
+    })
+      .then((payload) => {
+        setUser(payload.member);
+        toast.success("Profile updated!", {
+          description: "Your changes have been saved successfully.",
+        });
+        setIsEditing(false);
+        return refreshUser();
+      })
+      .catch((error) => {
+        toast.error(error instanceof Error ? error.message : "Failed to update profile.");
+      });
   };
 
   const handleCancel = () => {
